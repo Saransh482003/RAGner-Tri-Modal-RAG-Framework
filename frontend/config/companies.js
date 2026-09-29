@@ -140,5 +140,31 @@ export const COMPANY_DIRECTORY = {
       "How is Straive's AI-powered customer support framework structured across different interaction tiers?",
       "Which specific Centers of Excellence (COEs) does Straive implement to scale impact in its GCCs?"
     ]
+  },
+  "binocs": {
+    id: "binocs",
+    displayName: "Binocs ChatBot",
+    projectName: "binocs",
+    slug: "binocs",
+    description: "Chat about Binocs' blogs.",
+    docs: [
+      "AI Due Diligence in Private Equity What Works in 2026.pdf",
+      "Binocs Joins the 2026 Class of Google for Startups Accelerator India.pdf",
+      "Commercial Due Diligence CDD in MA A Guide for PE Buyers.pdf",
+      "Commercial Due Diligence Checklist.pdf",
+      "Growth Strategy Consulting.pdf",
+      "MA Due Diligence in 2026 Deal Volume Is Back.pdf"
+    ],
+    tags: ["Binocs", "Data Science", "AI Blogs"],
+    author: "saransh482003",
+    sampleQuestions: [
+      "What specific tasks does the Binocs platform automate?",
+      "What is the current median holding period for private equity-backed companies?",
+      "Why is operational value creation more critical for private equity returns in 2026 than in previous years?",
+      "How is AI adoption projected to change in M&A deal processes?",
+      "Where is AI currently delivering measurable returns in private equity, and where is it failing to make a significant impact?",
+      "What four specific components are required for a private equity portfolio company growth plan to be functional?",
+      "What is a 'Red Flag' commercial due diligence assessment?",
+    ]
   }
 };
