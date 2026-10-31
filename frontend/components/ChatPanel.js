@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Send, Network, Loader2, Lock, ChevronDown, ChevronUp, Sparkles, HelpCircle } from "lucide-react";
 import MessageBubble from "./MessageBubble";
 import styles from "@/styles/Home.module.css";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 export default function ChatPanel({
   messages,

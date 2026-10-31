@@ -6,6 +6,7 @@ from qdrant_client.models import Distance, VectorParams, PointStruct
 from qdrant_client.http import models
 from services.builder_graph import get_neo4j_driver
 from dotenv import load_dotenv
+from services.graph_store import Neo4jGraphStore, invalidate_project_cache
 
 load_dotenv()
 
@@ -96,21 +97,15 @@ def delete_project_chunks_qdrant(collection_name: str, project_name: str):
         return {"status": "error", "message": str(e)}
 
 def delete_project_chunks_neo4j(project_name: str):
-    """Deletes all nodes and relationships associated with a specific project in Neo4j."""
+    """Deletes all graph data (entities, relationships, chunks, documents, communities) of a project in Neo4j."""
     driver = get_neo4j_driver()
     
-    # CRITICAL FIX: Ensure the driver actually connected before opening a session
     if not driver:
         return {"status": "error", "message": "Neo4j driver is not initialized or failed to connect."}
         
-    query = """
-    MATCH (n {project_name: $project_name})
-    DETACH DELETE n
-    """
-    
     try:
-        with driver.session() as session:
-            session.run(query, project_name=project_name)
-        return {"status": "success", "message": f"Deleted Neo4j nodes for project: {project_name}"}
+        deleted = Neo4jGraphStore(driver).delete_project(project_name)
+        invalidate_project_cache(project_name)
+        return {"status": "success", "message": f"Deleted {deleted} Neo4j nodes for project: {project_name}"}
     except Exception as e:
         return {"status": "error", "message": str(e)}

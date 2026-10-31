@@ -247,6 +247,7 @@ export default function WorkspacePage() {
             content: data.answer,
             sources: data.sources,
             strategy_used: data.strategy_used,
+            fallback_strategy: data.fallback_strategy,
           },
         ]);
       } else {

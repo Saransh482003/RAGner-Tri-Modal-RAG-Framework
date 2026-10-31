@@ -16,7 +16,7 @@ from db.users import is_admin_email, sync_or_create_user, get_user_by_email, rec
 from services.pipeline import execute_pipeline_stages, get_existing_chunks_from_qdrant
 from services.ingesting import parse_pdf_document
 from services.chunking import advanced_chunking
-from services.retrieval_vector import retrieve_vector_context
+from services.retrieval_vector import retrieve_vector_context, fetch_seed_passages
 from services.retrieval_graph import retrieve_graph_context
 from services.exporter import build_export_zip
 from db.qdrant_embedder import get_qdrant_client, init_collection, upsert_chunks, get_qdrant_client, delete_project_chunks_neo4j, delete_project_chunks_qdrant
@@ -30,6 +30,24 @@ q_client = get_qdrant_client()
 llm_client = initialize_llm_client()
 MODEL_NAME = os.getenv("GENERATION_MODEL", "openrouter/free")
 MASTER_COLLECTION_NAME = "ragner_master_collection"
+GRAPH_VECTOR_SEEDS = os.getenv("GRAPH_VECTOR_SEEDS", "true").strip().lower() in ("1", "true", "yes", "on")
+
+
+def run_graph_retrieval(query: str, project_name: Optional[str], document_name: Optional[str], embedder, reranker):
+    """Graph-RAG with optional vector entry points. Never raises: returns [] so the caller can fall back."""
+    seeds = []
+    if GRAPH_VECTOR_SEEDS:
+        try:
+            seeds = fetch_seed_passages(q_client, MASTER_COLLECTION_NAME, query, embedder,
+                                        project_name=project_name, document_source=document_name)
+        except Exception as e:
+            print(f"[Graph Retrieval] Vector seeding unavailable: {e}")
+    try:
+        return retrieve_graph_context(query, llm_client, project_name=project_name, reranker=reranker,
+                                      document_source=document_name, seed_passages=seeds)
+    except Exception as e:
+        print(f"[Graph Retrieval] Failed, falling back to vector retrieval: {e}")
+        return []
 
 
 class QueryRequest(BaseModel):
@@ -248,9 +266,11 @@ async def query_documents(request: Request, body: QueryRequest):
     embedder, reranker = request.app.state.embedder, request.app.state.reranker
     active_strategy = route_query(llm_client, body.query) if body.strategy == "auto" else body.strategy
 
+    fallback_strategy = None
     if active_strategy == "graph":
-        retrieved_chunks = retrieve_graph_context(body.query, llm_client, project_name=body.project_name)
+        retrieved_chunks = run_graph_retrieval(body.query, body.project_name, body.document_name, embedder, reranker)
         if not retrieved_chunks:
+            fallback_strategy = "vanilla"
             retrieved_chunks = retrieve_vector_context(
                 client=q_client, collection_name=MASTER_COLLECTION_NAME, query=body.query, embedder=embedder,
                 reranker=reranker, strategy="vanilla", document_source=body.document_name, project_name=body.project_name
@@ -265,7 +285,8 @@ async def query_documents(request: Request, body: QueryRequest):
         "query": body.query,
         "answer": generate_answer(llm_client, body.query, retrieved_chunks, model_name=MODEL_NAME),
         "sources": retrieved_chunks,
-        "strategy_used": active_strategy 
+        "strategy_used": active_strategy,
+        "fallback_strategy": fallback_strategy
     }
 
 @router.get("/export/{project_name}")

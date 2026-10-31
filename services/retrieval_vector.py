@@ -78,3 +78,22 @@ def retrieve_vector_context(client: QdrantClient, collection_name: str, query: s
     scored_results.sort(key=lambda x: x["cross_encoder_score"], reverse=True)
     retrieved_chunks = scored_results[:cross_encoder_top_k]
     return retrieved_chunks
+
+
+def fetch_seed_passages(client: QdrantClient, collection_name: str, query: str, embedder,
+                        project_name: Optional[str] = None, document_source: Optional[str] = None,
+                        limit: int = 8) -> List[Dict[str, Any]]:
+    """Bi-encoder-only lookup of base chunks, used as entry points for Graph-RAG (no reranking, no side effects)."""
+    query_embedding = embedder.embed_query(query)
+    if not any(query_embedding):
+        return []
+    conditions = [FieldCondition(key="chunk_type", match=MatchAny(any=["text", "table"]))]
+    if project_name:
+        conditions.append(FieldCondition(key="project_name", match=MatchValue(value=project_name)))
+    if document_source:
+        conditions.append(FieldCondition(key="source", match=MatchValue(value=document_source)))
+    results = client.query_points(collection_name=collection_name, query=query_embedding,
+                                  query_filter=Filter(must=conditions), limit=limit, with_payload=True)
+    return [{"text": p.payload.get("text", ""), "source": p.payload.get("source"),
+             "page_number": p.payload.get("page_number"), "project_name": p.payload.get("project_name"),
+             "score": float(p.score)} for p in results.points if p.payload.get("text")]

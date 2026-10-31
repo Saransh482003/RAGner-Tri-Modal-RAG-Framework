@@ -719,8 +719,198 @@
   margin-bottom: 10px;
 }
 
-.bubbleContent {
+/* Keep pre-wrap only for plain-text user and error bubbles */
+.bubbleUser .bubbleContent,
+.bubbleError .bubbleContent {
   white-space: pre-wrap;
+}
+
+/* Clean Markdown typography for AI responses */
+.bubbleAi .bubbleContent {
+  white-space: normal;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.bubbleAi .bubbleContent p {
+  margin: 0 0 10px 0;
+}
+
+.bubbleAi .bubbleContent p:last-child {
+  margin-bottom: 0;
+}
+
+.bubbleAi .bubbleContent ul {
+  list-style-type: disc;
+  margin: 8px 0 12px 0;
+  padding-left: 24px;
+}
+
+.bubbleAi .bubbleContent ol {
+  list-style-type: decimal;
+  margin: 8px 0 12px 0;
+  padding-left: 24px;
+}
+
+.bubbleAi .bubbleContent li {
+  margin-bottom: 6px;
+  line-height: 1.6;
+}
+
+.bubbleAi .bubbleContent li::marker {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.bubbleAi .bubbleContent li > ul,
+.bubbleAi .bubbleContent li > ol {
+  margin: 4px 0 6px 0;
+  padding-left: 20px;
+}
+
+.bubbleAi .bubbleContent strong {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.bubbleAi .bubbleContent hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 14px 0;
+}
+
+.bubbleAi .bubbleContent h1,
+.bubbleAi .bubbleContent h2,
+.bubbleAi .bubbleContent h3,
+.bubbleAi .bubbleContent h4 {
+  color: #0f172a;
+  font-weight: 700;
+  margin: 16px 0 8px 0;
+  line-height: 1.35;
+}
+
+.bubbleAi .bubbleContent h1:first-child,
+.bubbleAi .bubbleContent h2:first-child,
+.bubbleAi .bubbleContent h3:first-child {
+  margin-top: 0;
+}
+
+.bubbleAi .bubbleContent a {
+  color: var(--primary);
+  text-decoration: underline;
+  font-weight: 500;
+}
+
+.bubbleAi .bubbleContent blockquote {
+  margin: 10px 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--primary);
+  background: #f8fafc;
+  color: var(--text-secondary);
+  border-radius: 0 6px 6px 0;
+}
+
+/* Markdown Tables */
+.tableWrapper {
+  width: 100%;
+  overflow-x: auto;
+  margin: 12px 0;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.markdownTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  text-align: left;
+  background: #ffffff;
+}
+
+.markdownTable th,
+.markdownTable td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.markdownTable tr:last-child td {
+  border-bottom: none;
+}
+
+.markdownTable th {
+  background: #f8fafc;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+/* Inline Code & Code Blocks */
+.inlineCode {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  background: #f1f5f9;
+  color: var(--primary-dark);
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+.codeBlock {
+  margin: 10px 0;
+  padding: 12px 14px;
+  background: #0f172a;
+  color: #f8fafc;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.codeBlock code {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+}
+
+/* Interactive Chart Container */
+.chartContainer {
+  margin: 14px 0;
+  padding: 16px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.chartTitle {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 12px 0;
+}
+
+/* Traversed Graph Trigger Button */
+.graphTriggerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--primary-dark);
+  background: var(--primary-light);
+  border: 1px solid rgba(2, 132, 199, 0.25);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.graphTriggerBtn:hover {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.15);
 }
 
 .sourcesSection {
@@ -829,6 +1019,7 @@
   text-overflow: ellipsis;
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
 }
 
@@ -838,6 +1029,237 @@
   color: #059669;
   font-family: var(--font-mono);
   font-weight: 600;
+}
+
+/* Citation Footnote Badge / Pill */
+.citationContainer {
+  position: relative;
+  display: inline-flex;
+  vertical-align: baseline;
+  margin: 0 1.5px;
+  user-select: none;
+}
+
+.citationPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0px 4px;
+  height: 17px;
+  font-size: 0.68rem;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--primary-dark);
+  background: var(--primary-light);
+  border: 1px solid rgba(2, 132, 199, 0.22);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  vertical-align: super;
+  line-height: 1;
+}
+
+.citationPill:hover,
+.citationPill:focus-visible {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
+}
+
+.citationNumber {
+  font-size: 0.68rem;
+  letter-spacing: -0.02em;
+}
+
+/* Citation Tooltip Popover */
+.citationTooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 280px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  padding: 8px 10px;
+  z-index: 50;
+  pointer-events: none;
+  animation: fadeIn 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text);
+  white-space: normal;
+}
+
+.citationTooltip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 5px;
+  border-style: solid;
+  border-color: #ffffff transparent transparent transparent;
+}
+
+.citationTooltipHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.citationTooltipIcon {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.citationTooltipDoc {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.citationTooltipPage {
+  font-size: 0.68rem;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  flex-shrink: 0;
+}
+
+.citationTooltipExcerpt {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  font-style: italic;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  background: var(--bg);
+  padding: 4px 6px;
+  border-radius: 4px;
+  border-left: 2px solid var(--primary);
+}
+
+.citationTooltipHint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.65rem;
+  color: var(--primary-dark);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+/* References Summary Bar */
+.referencesBar {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.referencesBarLabel {
+  display: flex;
+  align-items: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-right: 2px;
+}
+
+.referencesBarList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.referenceChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  max-width: 240px;
+}
+
+.referenceChip:hover {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary-dark);
+  transform: translateY(-1px);
+}
+
+.referenceChipIndex {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--primary);
+  font-size: 0.68rem;
+}
+
+.referenceChipName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.referenceChipPage {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  flex-shrink: 0;
+}
+
+/* Source Card Highlight Glow */
+.sourceCardHighlighted {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 2px var(--primary-light), 0 4px 14px rgba(2, 132, 199, 0.25) !important;
+  animation: cardPulse 0.4s ease;
+}
+
+@keyframes cardPulse {
+  0% { transform: scale(0.99); }
+  50% { transform: scale(1.01); }
+  100% { transform: scale(1); }
+}
+
+.sourceCitationTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  border: 1px solid rgba(2, 132, 199, 0.25);
+  margin-right: 6px;
 }
 
 /* Loading pill */

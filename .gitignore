@@ -17,3 +17,10 @@ sandbox_usage.db
 
 # Aber nicht diese Frontend JSON-Dateien
 !frontend/*.json
+
+!tests/fixtures/*.json
+!benchmarking/graph_eval/questions.json
+benchmarking/graph_eval/.cache/
+.graph_checkpoints/*
+
+*/*.backup
