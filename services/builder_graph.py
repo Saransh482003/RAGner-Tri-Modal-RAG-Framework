@@ -64,16 +64,21 @@ def get_neo4j_driver():
 
 
 def _llm_json(llm_client, prompt: str, max_retries: int = 3, max_tokens: Optional[int] = None) -> Optional[Dict[str, Any]]:
+    model = os.getenv("GRAPH_EXTRACTION_MODEL") or os.getenv("GENERATION_MODEL", "google/gemini-3.1-flash-lite")
+    use_json_mode = True
+
     for attempt in range(max_retries):
         try:
             kwargs = dict(
                 messages=[{"role": "user", "content": prompt}],
-                model=os.getenv("GENERATION_MODEL", "google/gemini-2.5-flash"),
+                model=model,
                 temperature=0.0,
-                response_format={"type": "json_object"},
             )
+            if use_json_mode:
+                kwargs["response_format"] = {"type": "json_object"}
             if max_tokens:
                 kwargs["max_tokens"] = max_tokens
+
             response = llm_client.chat.completions.create(**kwargs)
             return parse_json_object(response.choices[0].message.content or "")
         except Exception as e:
@@ -82,6 +87,10 @@ def _llm_json(llm_client, prompt: str, max_retries: int = 3, max_tokens: Optiona
                 wait_time = 10 * (attempt + 1)
                 print(f"[GraphRAG] Rate limit hit! Sleeping for {wait_time}s...")
                 time_module.sleep(wait_time)
+            elif use_json_mode and ("response_format" in error_msg or "400" in error_msg):
+                print(f"[GraphRAG] Model {model} rejected json_object mode; retrying with raw JSON parsing.")
+                use_json_mode = False
+                continue
             elif attempt + 1 < max_retries and isinstance(e, (ValueError, json.JSONDecodeError)):
                 continue
             else:
@@ -461,5 +470,9 @@ def build_knowledge_graph(chunks: List[Dict[str, Any]], llm_client, document_nam
     stats = {"chunks": len(chunk_rows), "entities": len(entity_rows), "relations": len(relation_rows),
              "mentions": len(mention_rows), "communities": communities,
              "llm_chunks": sum(1 for v in extracted.values() if v.get("mode") == "llm")}
+    
+    heuristic_chunks = len(chunk_rows) - stats["llm_chunks"]
+    if heuristic_chunks > 0:
+        print(f"[GraphRAG WARNING] {heuristic_chunks}/{len(chunk_rows)} chunks fell back to heuristic extraction!")
     print(f"Graph successfully built in Neo4j! {stats}")
     return stats

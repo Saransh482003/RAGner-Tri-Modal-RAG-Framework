@@ -41,7 +41,7 @@ class GraphRetrievalConfig:
     min_link_score: float = 0.22
     decay: float = 0.7
     path_max_hops: int = 4
-    use_llm_query_analysis: bool = field(default_factory=lambda: _env_bool("GRAPH_LLM_QUERY_ANALYSIS", False))
+    use_llm_query_analysis: bool = field(default_factory=lambda: _env_bool("GRAPH_LLM_QUERY_ANALYSIS", True))
     unlinked_min_coverage: float = 0.5
     vector_min_score: float = field(default_factory=lambda: float(os.getenv("GRAPH_VECTOR_MIN_SCORE", "0.35")))
 
@@ -134,8 +134,9 @@ Question: {query}"""
         try:
             response = llm_client.chat.completions.create(
                 messages=[{"role": "user", "content": prompt}],
-                model=os.getenv("GENERATION_MODEL", "google/gemini-2.5-flash"),
-                temperature=0.0, max_tokens=150, response_format={"type": "json_object"},
+                model=os.getenv("ROUTER_MODEL") or os.getenv("GRAPH_EXTRACTION_MODEL") or os.getenv("GENERATION_MODEL", "google/gemini-2.5-flash-lite"),
+                temperature=0.0, 
+                max_tokens=200,
             )
             data = parse_json_object(response.choices[0].message.content or "")
             ents = [e for e in data.get("entities", []) if isinstance(e, str)][:8]
@@ -546,20 +547,27 @@ def retrieve_graph_context_with_debug(query: str, llm_client=None, project_name:
     if not seeds and (chunk_hits or extra_passages):
         chunk_hits, extra_passages = _gate_unlinked(store, analysis, index, chunk_hits, extra_passages, cfg)
     if chunk_hits:
-        top_hits = sorted(chunk_hits, key=lambda h: -h["norm"])[:3]
+        top_hits = sorted(chunk_hits, key=lambda h: -h["norm"])[:4]
         best = max(h["norm"] for h in top_hits) or 1.0
         seed_ids = {s["id"] for s in seeds}
         for row in store.chunk_entities([h["chunk_id"] for h in top_hits]):
             weight = next(h["norm"] for h in top_hits if h["chunk_id"] == row["chunk_id"]) / best
             for eid in row["entities"]:
-                if eid in link_lookup and eid not in seed_ids and len(seeds) < cfg.seed_limit + 4:
-                    seeds.append({"id": eid, "score": 0.6 * weight * link_lookup[eid], "matched": set(), "degree": 0})
+                if eid not in seed_ids and len(seeds) < cfg.seed_limit + 4:
+                    # Allow entities from top vector/fulltext chunks even if not lexically in the query
+                    base_link = link_lookup.get(eid, 0.55)
+                    seeds.append({
+                        "id": eid,
+                        "score": 0.65 * weight * base_link,
+                        "matched": set(content_tokens(eid)[:2]),
+                        "degree": 0,
+                    })
                     seed_ids.add(eid)
 
     if not seeds and analysis.mode == "global":
         hubs = store.top_hubs(project)[:5]
         seeds = [{"id": h["important_entity"], "score": 0.4, "matched": set(), "degree": h["degree_of_connection"]}
-                 for h in hubs]
+                for h in hubs]
 
     debug["seeds"] = [(s["id"], round(s["score"], 3)) for s in seeds]
     if not seeds and not chunk_hits and not extra_passages:
@@ -569,29 +577,35 @@ def retrieve_graph_context_with_debug(query: str, llm_client=None, project_name:
     node_score, edges, parent = expand(store, project, seeds, analysis, index, link_lookup, cfg) if seeds else ({}, {}, {})
 
     paths_text = []
-    if analysis.mode == "path" or len({frozenset(s["matched"]) for s in seeds if s["matched"]}) >= 2:
+    if analysis.mode == "path" or len(seeds) >= 2:
         groups = []
         for s in seeds:
-            if not s["matched"]:
+            toks = s["matched"] or set(content_tokens(s["id"])[:2])
+            if not toks:
                 continue
             for g in groups:
-                if s["matched"] & g["tokens"]:
+                if toks & g["tokens"]:
                     g["ids"].append(s["id"])
-                    g["tokens"] |= s["matched"]
+                    g["tokens"] |= toks
                     break
             else:
-                groups.append({"ids": [s["id"]], "tokens": set(s["matched"]), "score": s["score"]})
-        if len(groups) >= 2:
-            a, b = groups[0], groups[1]
-            for p in store.shortest_paths(a["ids"][:3], b["ids"][:3], project, cfg.path_max_hops, limit=4):
-                parts = [p["nodes"][0]]
-                for r, nxt in zip(p["rels"], p["nodes"][1:]):
-                    arrow = f"-[{_fmt_rel(r['relation'])}]->" if r["source"] != nxt else f"<-[{_fmt_rel(r['relation'])}]-"
-                    parts.append(f"{arrow} {nxt}")
-                    score = 0.9 * min(a["score"], b["score"])
-                    if r["rid"] not in edges or edges[r["rid"]]["score"] < score:
-                        edges[r["rid"]] = dict(r, from_id=r["source"], to_id=r["target"], score=score, hop=1)
-                paths_text.append(" ".join(parts))
+                groups.append({"ids": [s["id"]], "tokens": set(toks), "score": s["score"]})
+
+        # Check shortest paths across the top distinct entity groups (handles 2+ entities)
+        for i in range(min(len(groups), 3)):
+            for j in range(i + 1, min(len(groups), 3)):
+                a, b = groups[i], groups[j]
+                for p in store.shortest_paths(a["ids"][:3], b["ids"][:3], project, cfg.path_max_hops, limit=3):
+                    parts = [p["nodes"][0]]
+                    for r, nxt in zip(p["rels"], p["nodes"][1:]):
+                        arrow = f"-[{_fmt_rel(r['relation'])}]->" if r["source"] != nxt else f"<-[{_fmt_rel(r['relation'])}]-"
+                        parts.append(f"{arrow} {nxt}")
+                        score = 0.9 * min(a["score"], b["score"])
+                        if r["rid"] not in edges or edges[r["rid"]]["score"] < score:
+                            edges[r["rid"]] = dict(r, from_id=r["source"], to_id=r["target"], score=score, hop=1)
+                    path_str = " ".join(parts)
+                    if path_str not in paths_text:
+                        paths_text.append(path_str)
 
     facts, seen, per_node = [], set(), Counter()
     for e in sorted(edges.values(), key=lambda e: (-e["score"], e["rid"])):

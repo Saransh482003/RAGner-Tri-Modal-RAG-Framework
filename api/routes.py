@@ -133,7 +133,9 @@ async def upload_document(
 @router.post("/pipeline/rebuild")
 async def rebuild_pipeline_stage(request: Request, background_tasks: BackgroundTasks, body: RebuildRequest):
     embedder = request.app.state.embedder
-    base_chunks = get_existing_chunks_from_qdrant(q_client, MASTER_COLLECTION_NAME, body.project_name, body.document_name, "text")
+    base_chunks = get_existing_chunks_from_qdrant(
+        q_client, MASTER_COLLECTION_NAME, body.project_name, body.document_name, ["text", "table"]
+    )
     
     if not base_chunks:
         raise HTTPException(status_code=404, detail=f"No base chunks found for project '{body.project_name}'.")

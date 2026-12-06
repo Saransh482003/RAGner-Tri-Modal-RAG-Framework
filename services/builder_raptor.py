@@ -135,7 +135,7 @@ Excerpts:
         try:
             chat_completion = llm_client.chat.completions.create(
                 messages=[{"role": "user", "content": prompt}],
-                model=os.getenv("GENERATION_MODEL", "google/gemini-2.5-flash"),
+                model=os.getenv("GRAPH_EXTRACTION_MODEL", "google/gemini-2.5-flash"),
                 temperature=0.0, 
                 max_tokens=500,
             )
