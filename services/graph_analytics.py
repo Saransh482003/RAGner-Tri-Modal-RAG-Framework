@@ -176,7 +176,7 @@ Only use the facts above. Output plain text, no lists or preamble."""
     try:
         response = llm_client.chat.completions.create(
             messages=[{"role": "user", "content": prompt}],
-            model=os.getenv("GENERATION_MODEL", "openrouter/free"),
+            model=os.getenv("GENERATION_MODEL", "google/gemini-2.5-flash"),
             temperature=0.0,
             max_tokens=350,
         )

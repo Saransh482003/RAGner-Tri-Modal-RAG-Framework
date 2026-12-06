@@ -134,7 +134,7 @@ Question: {query}"""
         try:
             response = llm_client.chat.completions.create(
                 messages=[{"role": "user", "content": prompt}],
-                model=os.getenv("GENERATION_MODEL", "openrouter/free"),
+                model=os.getenv("GENERATION_MODEL", "google/gemini-2.5-flash"),
                 temperature=0.0, max_tokens=150, response_format={"type": "json_object"},
             )
             data = parse_json_object(response.choices[0].message.content or "")

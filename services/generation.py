@@ -86,7 +86,7 @@ Answer:"""
 #   "nameKey": "label"
 # }}
 
-def generate_answer(client: OpenAI, query: str, retrieved_chunks: List[Dict[str, Any]], model_name: str = "openrouter/free") -> str:
+def generate_answer(client: OpenAI, query: str, retrieved_chunks: List[Dict[str, Any]], model_name: str = "google/gemini-2.5-flash") -> str:
     """
     Takes the query and the context, builds the prompt, and calls the OpenAI LLM.
     """

@@ -1,54 +1,65 @@
 import json
 import os
 from dotenv import load_dotenv
+from services.graph_analytics import parse_json_object
+from services.graph_normalization import GLOBAL_CUES, PATH_CUES
 
 load_dotenv()
 
+VALID_ROUTES = {"vanilla", "raptor", "graph"}
+
+def _heuristic_route(query: str) -> str:
+    lowered = query.lower()
+    if any(cue in lowered for cue in PATH_CUES) or any(
+        k in lowered for k in ("who works", "connected to", "relationship", "partners with", "compare ", " vs ")
+    ):
+        return "graph"
+    if any(cue in lowered for cue in GLOBAL_CUES):
+        return "raptor"
+    return "vanilla"
+
+
 def route_query(llm_client, query: str) -> str:
     """
-    Uses OpenRouter's fast LLM to reason about the user's intent and output a strict JSON routing decision.
+    Uses a fast LLM to classify query intent into 'vanilla', 'raptor', or 'graph',
+    with a deterministic heuristic fallback if the LLM call fails.
     """
-    prompt = f"""You are an intelligent routing assistant for an advanced Retrieval-Augmented Generation (RAG) system.
-Your job is to read the user's query and decide which retrieval strategy to use.
+    prompt = f"""You are a query router for a Tri-Modal RAG system. Pick the single best retrieval strategy.
 
 Strategies:
-1. "vanilla": 
-- Use this for specific facts, numbers, exact quotes, or highly localized information.
-- Examples: "What was the revenue in Q3?", "Who is the CEO?", "What is the duration of the course?"
+1. "vanilla": Specific facts, exact numbers, definitions, single-document lookups.
+   Examples: "What was Q3 revenue?", "What is the duration of the course?"
+2. "raptor": Broad summaries, themes, high-level overviews, or synthesis across whole documents.
+   Examples: "Summarize this document.", "What are the main themes?", "Give an overview of the curriculum."
+3. "graph": Multi-hop reasoning, entity relationships, connections across people/companies/products, or comparisons between linked entities.
+   Examples: "Which instructors teach the AI module and where do they work?", "How is MSK connected to Triomics?", "What partners are linked to NVIDIA?"
 
-2. "raptor": 
-- Use this for broad themes, summaries, chronological overviews, or conceptual syntheses.
-- Examples: "What are the main themes of this document?", "Summarize the history of the company.", "What is the core philosophy of the curriculum?"
-
-3. "graph":
-- Use this for multi-hop reasoning, finding relationships between entities, or discovering how different people, companies, or concepts are connected.
-- Examples: "Which instructors teach the AI module, and what companies do they work for?", "How is entity A connected to entity B?", "What are all the prerequisites related to this project?"
-
-Output ONLY a valid JSON object with a single key "route" and the value either "vanilla", "raptor", or "graph". Do not include markdown formatting like ```json.
+Return ONLY a JSON object: {{"route": "vanilla" | "raptor" | "graph"}}
 
 User Query: {query}
 """
+    model=os.getenv("ROUTER_MODEL", "google/gemini-2.5-flash-lite")
 
     try:
-        print(f"Asking LLM Router for decision...")
         chat_completion = llm_client.chat.completions.create(
             messages=[{"role": "user", "content": prompt}],
-            model=os.getenv("GENERATION_MODEL", "openrouter/free"),
+            model=model,
             temperature=0.0,
-            response_format={"type": "json_object"},
-            max_tokens=20
+            max_tokens=120
         )
         
-        raw_output = chat_completion.choices[0].message.content.strip()
-        decision = json.loads(raw_output)
+        raw_output = (chat_completion.choices[0].message.content or "").strip()
+        decision = parse_json_object(raw_output)
+        route = str(decision.get("route", "")).strip().lower()
         
-        route = decision.get("route", "vanilla").lower()
-        print(f"LLM Router Decision: {route.upper()}")
-        
-        if route in ["raptor", "vanilla", "graph"]:
+        if route in VALID_ROUTES:
+            print(f"[Auto-Router] LLM Decision ({model}): {route.upper()}")
             return route
-        return "vanilla"
+
+        print(f"[Auto-Router] Unexpected route '{route}' from LLM; using heuristic fallback.")
+        return _heuristic_route(query)
         
     except Exception as e:
-        print(f"Routing failed, defaulting to vanilla. Error: {e}")
-        return "vanilla"
+        fallback = _heuristic_route(query)
+        print(f"[Auto-Router] LLM routing failed ({e}); heuristic fallback -> {fallback.upper()}")
+        return fallback

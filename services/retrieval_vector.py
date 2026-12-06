@@ -58,26 +58,29 @@ def retrieve_vector_context(client: QdrantClient, collection_name: str, query: s
         chunk_text = hit.payload.get("text", "")
         pairs.append([query, chunk_text])
 
-    scores = reranker.predict(pairs) # Scores for each pair of (query, chunk_text)
+    scores = reranker.predict(pairs) if reranker is not None else None
+    has_rerank = bool(scores) and any(s > 0 for s in scores)
 
     scored_results = []
     for i, hit in enumerate(search_results.points):
         payload = hit.payload
         scored_results.append({
-            "bi_encoder_score": hit.score,
-            "cross_encoder_score": float(scores[i]),
+            "bi_encoder_score": float(hit.score),
+            "cross_encoder_score": float(scores[i]) if has_rerank else float(hit.score),
             "text": payload.get("text"),
             "metadata": {
                 "page_number": payload.get("page_number"),
                 "source": payload.get("source"),
                 "chunk_type": payload.get("chunk_type"),
-                "project_name": payload.get("project_name")
-            }
+                "project_name": payload.get("project_name"),
+            },
         })
 
-    scored_results.sort(key=lambda x: x["cross_encoder_score"], reverse=True)
-    retrieved_chunks = scored_results[:cross_encoder_top_k]
-    return retrieved_chunks
+    scored_results.sort(
+        key=lambda x: x["cross_encoder_score"] if has_rerank else x["bi_encoder_score"],
+        reverse=True,
+    )
+    return scored_results[:cross_encoder_top_k]
 
 
 def fetch_seed_passages(client: QdrantClient, collection_name: str, query: str, embedder,

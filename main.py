@@ -18,7 +18,7 @@ async def lifespan(app: FastAPI):
     app.state.embedder = APIEmbedder(model=os.getenv("EMBEDDING_MODEL", "openai/text-embedding-3-small"))
     
     print("Loading Cross-Encoder Reranking Model...")
-    app.state.reranker = APIReranker(model=os.getenv("RERANKER_MODEL", "cohere/rerank-v3.5"))
+    app.state.reranker = APIReranker(model=os.getenv("RERANKER_MODEL", "cohere/rerank-4-fast"))
     
     print("--- Models Loaded Successfully! ---")
     yield # The application runs and handles requests here

@@ -28,7 +28,7 @@ load_dotenv()
 router = APIRouter()
 q_client = get_qdrant_client()
 llm_client = initialize_llm_client()
-MODEL_NAME = os.getenv("GENERATION_MODEL", "openrouter/free")
+MODEL_NAME = os.getenv("GENERATION_MODEL", "google/gemini-2.5-flash")
 MASTER_COLLECTION_NAME = "ragner_master_collection"
 GRAPH_VECTOR_SEEDS = os.getenv("GRAPH_VECTOR_SEEDS", "true").strip().lower() in ("1", "true", "yes", "on")
 

@@ -68,7 +68,7 @@ def _llm_json(llm_client, prompt: str, max_retries: int = 3, max_tokens: Optiona
         try:
             kwargs = dict(
                 messages=[{"role": "user", "content": prompt}],
-                model=os.getenv("GENERATION_MODEL", "openrouter/free"),
+                model=os.getenv("GENERATION_MODEL", "google/gemini-2.5-flash"),
                 temperature=0.0,
                 response_format={"type": "json_object"},
             )
