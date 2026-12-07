@@ -1,6 +1,11 @@
+import { useUser, SignInButton } from "@clerk/nextjs";
+import Head from "next/head";
+import Link from "next/link";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import { Check, Sparkles, ArrowRight, LogIn } from "lucide-react";
 import {
   CALENDLY_URL,
-  CONTACT_EMAIL,
   ANON_MAX_FILES,
   ANON_MAX_TOTAL_PAGES,
   ANON_MAX_QUESTIONS,
@@ -17,12 +22,10 @@ import {
   PRO_MAX_TOTAL_PAGES,
   PRO_MAX_PAGES_PER_FILE,
   PRO_MAX_WORKSPACES,
-  EXPORT_PRICE_USD,
   LEMON_STARTER_URL,
   LEMON_PRO_URL,
 } from "@/lib/limits";
 import styles from "@/styles/Pricing.module.css";
-import { useUser, useAuth } from "@clerk/nextjs";
 
 export default function PricingPage() {
   const { user } = useUser();
