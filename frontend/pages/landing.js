@@ -156,7 +156,7 @@ export default function LandingPage() {
                 </p>
                 <div style={{ marginTop: "auto", paddingTop: 16, borderTop: "1px solid var(--border)", display: "flex", justifyContent: "space-between", fontSize: "0.78rem", color: "var(--text-faint)" }}>
                   <span>Routed Mode: Graph RAG</span>
-                  <span>Reranker: Cohere Rerank 5 Fast</span>
+                  <span>Reranker: Cohere Rerank 4 Fast</span>
                 </div>
               </div>
             </div>

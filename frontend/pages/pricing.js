@@ -22,6 +22,7 @@ import {
   LEMON_PRO_URL,
 } from "@/lib/limits";
 import styles from "@/styles/Pricing.module.css";
+import { useUser, useAuth } from "@clerk/nextjs";
 
 export default function PricingPage() {
   const { user } = useUser();
@@ -137,7 +138,7 @@ export default function PricingPage() {
               </li>
               <li className={styles.featureItem}>
                 <Check size={18} className={styles.featureIcon} />
-                <span>Full Cohere Rerank 5 Fast re-ranking</span>
+                <span>Full Cohere Rerank 4 Fast re-ranking</span>
               </li>
               <li className={styles.featureItem}>
                 <Check size={18} className={styles.featureIcon} />
