@@ -1,4 +1,3 @@
-unstructured
 unstructured-client
 python-multipart
 fastapi
@@ -8,7 +7,6 @@ langchain-text-splitters
 markdownify
 python-dotenv
 uvicorn
-umap-learn 
 scikit-learn 
 numpy
 openai

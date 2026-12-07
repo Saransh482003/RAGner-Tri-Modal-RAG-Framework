@@ -1,22 +1,21 @@
 import time
-import numpy as np
-import umap
 import os
+import numpy as np
+from sklearn.decomposition import PCA
 from sklearn.mixture import GaussianMixture
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
 from typing import List, Dict, Any
 from collections import defaultdict
 from tqdm import tqdm
-
-from services.generation import initialize_llm_client
 from dotenv import load_dotenv
 
 load_dotenv()
 
+
 def get_optimal_clusters_gmm(embeddings: np.ndarray, max_clusters: int = 50, random_state: int = 42) -> int:
     """
-    Determines the optimal number of clusters for a given set of embeddings 
+    Determines the optimal number of clusters for a given set of embeddings
     using the Bayesian Information Criterion (BIC).
     """
     max_clusters = min(max_clusters, len(embeddings) // 2)
@@ -25,14 +24,15 @@ def get_optimal_clusters_gmm(embeddings: np.ndarray, max_clusters: int = 50, ran
 
     bics = []
     n_clusters_range = np.arange(1, max_clusters + 1)
-    
+
     for n in n_clusters_range:
         gmm = GaussianMixture(n_components=n, random_state=random_state)
         gmm.fit(embeddings)
         bics.append(gmm.bic(embeddings))
-        
+
     optimal_n = n_clusters_range[np.argmin(bics)]
     return optimal_n
+
 
 def get_optimal_clusters_kmeans(embeddings: np.ndarray, max_clusters: int = 50, random_state: int = 42) -> int:
     """
@@ -44,22 +44,22 @@ def get_optimal_clusters_kmeans(embeddings: np.ndarray, max_clusters: int = 50, 
 
     best_k = 2
     best_score = -1.0
-    
+
     for n in range(2, max_clusters + 1):
-        kmeans = KMeans(n_clusters=n, init='k-means++', random_state=random_state, n_init='auto')
+        kmeans = KMeans(n_clusters=n, init="k-means++", random_state=random_state, n_init="auto")
         labels = kmeans.fit_predict(embeddings)
-        
+
         if len(set(labels)) > 1:
             score = silhouette_score(embeddings, labels)
             if score > best_score:
                 best_score = score
-                best_k = n   
+                best_k = n
     return best_k
 
 
 def perform_clustering(embeddings: np.ndarray, dim: int = 10, algo: str = "kmeans") -> List[int]:
     """
-    Reduces dimensionality with UMAP and clusters with K-Means++ or GMM.
+    Reduces dimensionality with L2-normalized PCA and clusters with K-Means++ or GMM.
     Returns a list of cluster labels corresponding to the input embeddings.
     """
     num_samples = len(embeddings)
@@ -67,32 +67,27 @@ def perform_clustering(embeddings: np.ndarray, dim: int = 10, algo: str = "kmean
     if num_samples <= 3:
         return [0] * num_samples
 
-    # UMAP requires n_neighbors to be less than or equal to the number of samples
-    n_neighbors = min(10, num_samples - 1)
-    n_components = min(dim, num_samples - 2)
+    n_components = min(dim, num_samples - 2, embeddings.shape[1])
 
     if n_components >= 2 and num_samples > 10:
-        # UMAP is non-linear, which is best for embeddings; PCA is linear hence we don't use it here.
-        reducer = umap.UMAP(
-            n_neighbors=n_neighbors, 
-            n_components=n_components, 
-            metric="cosine", 
-            random_state=42
-        )
+        reducer = PCA(n_components=n_components, random_state=42)
         reduced_embeddings = reducer.fit_transform(embeddings)
+        norms = np.linalg.norm(reduced_embeddings, axis=1, keepdims=True)
+        reduced_embeddings = reduced_embeddings / np.maximum(norms, 1e-10)
     else:
         reduced_embeddings = embeddings
 
     if algo == "kmeans":
         optimal_clusters = get_optimal_clusters_kmeans(reduced_embeddings)
-        model = KMeans(n_clusters=optimal_clusters, init='k-means++', random_state=42, n_init='auto')
+        model = KMeans(n_clusters=optimal_clusters, init="k-means++", random_state=42, n_init="auto")
         labels = model.fit_predict(reduced_embeddings)
     else:
         optimal_clusters = get_optimal_clusters_gmm(reduced_embeddings)
         model = GaussianMixture(n_clusters=optimal_clusters, random_state=42)
         labels = model.fit_predict(reduced_embeddings)
-    
+
     return labels.tolist()
+
 
 def summarize_cluster(llm_client, texts: List[str], is_root: bool = False, max_retries: int = 3) -> str:
     """
@@ -100,7 +95,7 @@ def summarize_cluster(llm_client, texts: List[str], is_root: bool = False, max_r
     Dynamically switches prompts based on whether it is an intermediate or root summary.
     """
     combined_text = "\n\n---\n\n".join(texts)
-    
+
     if is_root:
         prompt = f"""You are an expert executive summarizer.
 Read the following high-level summaries representing an entire document.
@@ -110,14 +105,14 @@ CRITICAL CONSTRAINTS:
 - HIGHLIGHT IMPORTANT INFO: While providing a high-level overview, you MUST explicitly extract and highlight the most critical information, key metrics, major conclusions, or pivotal events found in the text. Do not write a vague summary.
 - Write strictly in continuous paragraphs.
 - DO NOT use bullet points, numbered lists, or markdown formatting.
-- Do not include any preamble, introductions, or conversational filler. 
+- Do not include any preamble, introductions, or conversational filler.
 - Output ONLY the raw factual narrative summary.
 
 Document Summaries:
 {combined_text}
 """
     else:
-        prompt = f"""You are an expert research synthesizer. 
+        prompt = f"""You are an expert research synthesizer.
 Read the following excerpts which have been clustered together because they share a semantic theme.
 Write a comprehensive summary that captures the main themes, key details, and important relationships between these texts.
 
@@ -125,7 +120,7 @@ CRITICAL CONSTRAINTS:
 - PRESERVE SPECIFICS: Do not generalize away specific numbers, proper nouns, or rare, unique details. If a rare entity, edge case, or highly specific detail is mentioned in the text, you MUST include it in the summary.
 - Write strictly in continuous paragraphs.
 - DO NOT use bullet points, numbered lists, or markdown formatting.
-- Do not include any preamble, introductions, or conversational filler. 
+- Do not include any preamble, introductions, or conversational filler.
 - Output ONLY the raw factual narrative summary.
 
 Excerpts:
@@ -135,8 +130,8 @@ Excerpts:
         try:
             chat_completion = llm_client.chat.completions.create(
                 messages=[{"role": "user", "content": prompt}],
-                model=os.getenv("GRAPH_EXTRACTION_MODEL", "google/gemini-2.5-flash"),
-                temperature=0.0, 
+                model=os.getenv("GRAPH_EXTRACTION_MODEL", "google/gemini-3.1-flash-lite"),
+                temperature=0.0,
                 max_tokens=500,
             )
             return chat_completion.choices[0].message.content.strip()
@@ -150,9 +145,16 @@ Excerpts:
                 print(f"[RAPTOR] Error during cluster summarization: {e}")
                 break
 
-def build_raptor_tree(leaf_chunks: List[Dict[str, Any]], embedder, llm_client, max_levels: int = 3, clustering_algo: str = "kmeans") -> List[Dict[str, Any]]:
+
+def build_raptor_tree(
+    leaf_chunks: List[Dict[str, Any]],
+    embedder,
+    llm_client,
+    max_levels: int = 3,
+    clustering_algo: str = "kmeans",
+) -> List[Dict[str, Any]]:
     """
-    The core RAPTOR algorithm. 
+    The core RAPTOR algorithm.
     Recursively clusters chunks, summarizes them, and adds the summaries to the tree.
     Returns the "Collapsed Tree" (Leaves + ALL Summary Nodes) ready for Vector DB insertion.
     """
@@ -168,7 +170,7 @@ def build_raptor_tree(leaf_chunks: List[Dict[str, Any]], embedder, llm_client, m
     for level in range(1, max_levels + 1):
         if len(current_level_nodes) <= 3:
             print(f"Level {level}: 3 or fewer nodes remaining. Stopping recursion.")
-            break 
+            break
 
         last_processed_level = level
         print(f"\nProcessing Level {level}...")
@@ -200,8 +202,8 @@ def build_raptor_tree(leaf_chunks: List[Dict[str, Any]], embedder, llm_client, m
                     "chunk_type": "raptor_summary",
                     "raptor_level": level,
                     "source": nodes[0]["metadata"].get("source", "unknown"),
-                    "page_number": "Multiple Pages (Summary)"
-                }
+                    "page_number": "Multiple Pages (Summary)",
+                },
             }
             next_level_nodes.append(summary_node)
             collapsed_tree.append(summary_node)
@@ -223,8 +225,8 @@ def build_raptor_tree(leaf_chunks: List[Dict[str, Any]], embedder, llm_client, m
                     "chunk_type": "raptor_root_summary",
                     "raptor_level": root_level,
                     "source": current_level_nodes[0]["metadata"].get("source", "unknown"),
-                    "page_number": "Global Document Summary"
-                }
+                    "page_number": "Global Document Summary",
+                },
             }
             collapsed_tree.append(root_node)
     return collapsed_tree

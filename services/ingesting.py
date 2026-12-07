@@ -2,7 +2,6 @@ import os
 from typing import Dict, List, Any
 from unstructured_client import UnstructuredClient
 from unstructured_client.models import shared, operations
-from unstructured.cleaners.core import replace_unicode_quotes
 from markdownify import markdownify as md
 from dotenv import load_dotenv
 
