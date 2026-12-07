@@ -5,7 +5,6 @@ import {
 } from "lucide-react";
 import { PDFDocument } from "pdf-lib";
 import UsageMeter from "./UsageMeter";
-import { MAX_FILES, MAX_FILE_SIZE_MB, MAX_TOTAL_PAGES } from "@/lib/limits";
 import styles from "@/styles/Home.module.css";
 
 async function countPdfPages(file) {
@@ -49,30 +48,50 @@ export default function Sidebar({
 
     const nonPdf = fileArray.find((f) => !f.name.toLowerCase().endsWith(".pdf"));
     if (nonPdf) {
-      onEnterpriseTrigger(null);
+      onEnterpriseTrigger("Only PDF files are currently supported.");
       return;
     }
 
-    if (!usage.isPro && fileArray.length > MAX_FILES) {
-      onEnterpriseTrigger(`You selected ${fileArray.length} files (limit: ${MAX_FILES}).`);
+    if (!usage.isAdmin && fileArray.length > usage.fileCap) {
+      onEnterpriseTrigger(
+        `You selected ${fileArray.length} files (limit for ${usage.tierLabel}: ${usage.fileCap}).`
+      );
       return;
     }
 
-    const oversized = fileArray.find((f) => f.size > MAX_FILE_SIZE_MB * 1024 * 1024);
-    if (!usage.isPro && oversized) {
+    const oversized = fileArray.find(
+      (f) => f.size > usage.fileSizeCapMb * 1024 * 1024
+    );
+    if (!usage.isAdmin && oversized) {
       const sizeMb = (oversized.size / (1024 * 1024)).toFixed(1);
-      onEnterpriseTrigger(`"${oversized.name}" is ${sizeMb}MB (limit: ${MAX_FILE_SIZE_MB}MB).`);
+      onEnterpriseTrigger(
+        `"${oversized.name}" is ${sizeMb}MB (limit for ${usage.tierLabel}: ${usage.fileSizeCapMb}MB).`
+      );
       return;
     }
 
     setIsCounting(true);
     try {
       const pageCounts = await Promise.all(fileArray.map(countPdfPages));
-      const totalPages = pageCounts.reduce((a, b) => a + b, 0);
 
-      if (!usage.isPro && usage.pagesUsed + totalPages > MAX_TOTAL_PAGES) {
+      if (!usage.isAdmin) {
+        const tooLongIdx = pageCounts.findIndex((p) => p > usage.pagesPerFileCap);
+        if (tooLongIdx !== -1) {
+          onEnterpriseTrigger(
+            `"${fileArray[tooLongIdx].name}" has ${pageCounts[tooLongIdx]} pages (per-file limit for ${usage.tierLabel}: ${usage.pagesPerFileCap} pages).`
+          );
+          return;
+        }
+      }
+
+      const totalPages = pageCounts.reduce((a, b) => a + b, 0);
+      if (totalPages === 0) {
+        onEnterpriseTrigger("Selected PDF appears to have 0 pages.");
+        return;
+      }
+
+      if (!usage.isAdmin && usage.pagesUsed + totalPages > usage.pageCap) {
         onUpgradeTrigger();
-        setIsCounting(false);
         return;
       }
 
@@ -80,6 +99,9 @@ export default function Sidebar({
       setPendingPages(totalPages);
     } catch (err) {
       console.error("Failed to read PDF page counts:", err);
+      onEnterpriseTrigger(
+        "Could not read one of the PDFs (it may be encrypted or corrupted)."
+      );
     } finally {
       setIsCounting(false);
     }
@@ -275,10 +297,14 @@ export default function Sidebar({
 
         <UsageMeter
           filesCount={uploadedDocs.length}
+          fileCap={usage.fileCap}
           pagesUsed={usage.pagesUsed}
           pageCap={usage.pageCap}
           questionsUsed={usage.questionsUsed}
+          questionCap={usage.questionCap}
+          tier={usage.tier}
           isPro={usage.isPro}
+          isAdmin={usage.isAdmin}
         />
 
         {uploadedDocs.length > 0 && (

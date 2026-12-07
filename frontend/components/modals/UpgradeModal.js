@@ -1,16 +1,16 @@
-import { useState } from "react";
+import Link from "next/link";
 import { Sparkles, Check, ExternalLink, LogIn } from "lucide-react";
 import { SignInButton } from "@clerk/nextjs";
 import Modal from "./Modal";
-import { UPGRADE_PRICE_USD, PRO_MAX_TOTAL_PAGES, LEMON_PRO_URL } from "@/lib/limits";
+import { PRO_PRICE_USD, STARTER_PRICE_USD, PRO_MAX_TOTAL_PAGES, LEMON_PRO_URL } from "@/lib/limits";
 import styles from "@/styles/Home.module.css";
 
 const PERKS = [
-  "Unlimited questions per project",
-  `${PRO_MAX_TOTAL_PAGES.toLocaleString()} page ingestion cap`,
-  "Up to 5 Workspaces",
+  "Generous query allowance across all projects",
+  `${PRO_MAX_TOTAL_PAGES.toLocaleString()} page ingestion cap (up to 300 pages/file)`,
+  "High-resolution (hi_res) PDF table & layout parsing",
+  "Up to 5 isolated workspaces",
   "Full Qdrant + Neo4j raw data export included",
-  "Priority RAPTOR + Knowledge Graph processing",
 ];
 
 export default function UpgradeModal({ open, onClose, userId }) {
@@ -25,7 +25,11 @@ export default function UpgradeModal({ open, onClose, userId }) {
       </div>
       <h3 className={styles.modalTitle}>Upgrade to Pro Developer</h3>
       <p className={styles.modalSubtitle}>
-        Unlock 2,000 pages, generous queries, 5 isolated workspaces, and full data export capabilities.
+        Unlock {PRO_MAX_TOTAL_PAGES.toLocaleString()} pages, hi-res PDF parsing, 5 workspaces, and full raw data exports — or start with{" "}
+        <Link href="/pricing" onClick={onClose} style={{ color: "var(--primary)", fontWeight: 600 }}>
+          Starter at ${STARTER_PRICE_USD}/mo
+        </Link>
+        .
       </p>
 
       <ul className={styles.perkList}>
@@ -38,10 +42,10 @@ export default function UpgradeModal({ open, onClose, userId }) {
       </ul>
 
       <div className={styles.priceCard}>
-        <span className={styles.priceAmount}>$79</span>
+        <span className={styles.priceAmount}>${PRO_PRICE_USD}</span>
         <span className={styles.priceUnit}>/ month</span>
       </div>
-
+      
       {userId ? (
         <a
           href={checkoutUrl}

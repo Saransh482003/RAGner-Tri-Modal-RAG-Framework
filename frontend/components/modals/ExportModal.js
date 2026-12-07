@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { PackageOpen, Check, Loader2, Download, ExternalLink } from "lucide-react";
-import { SignInButton } from "@clerk/nextjs";
+import { PackageOpen, Check, Loader2, Download, ExternalLink, LogIn } from "lucide-react";
+import { SignInButton, useAuth } from "@clerk/nextjs";
 import Modal from "./Modal";
 import { EXPORT_PRICE_USD, LEMON_EXPORT_URL } from "@/lib/limits";
 import { API_BASE } from "@/config/api";
@@ -14,6 +14,7 @@ const CONTENTS = [
 
 export default function ExportModal({ open, onClose, projectName, userId, isPro = false }) {
   const [phase, setPhase] = useState("pitch");
+  const { getToken } = useAuth();
 
   const checkoutUrl = userId
     ? `${LEMON_EXPORT_URL}&checkout[custom][user_id]=${userId}`
@@ -24,8 +25,11 @@ export default function ExportModal({ open, onClose, projectName, userId, isPro 
     setPhase("processing");
     try {
       // Pass user_id query parameter to satisfy FastAPI requirement
+      const token = await getToken().catch(() => null);
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
       const response = await fetch(
-        `${API_BASE}/export/${encodeURIComponent(projectName)}?user_id=${encodeURIComponent(userId)}`
+        `${API_BASE}/export/${encodeURIComponent(projectName)}?user_id=${encodeURIComponent(userId)}`,
+        { headers }
       );
       
       if (!response.ok) {

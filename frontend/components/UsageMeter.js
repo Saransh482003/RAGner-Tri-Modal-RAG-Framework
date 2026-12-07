@@ -1,23 +1,19 @@
-import { MAX_FILES, MAX_QUESTIONS } from "@/lib/limits";
 import styles from "@/styles/Home.module.css";
 
 function Bar({ label, used, cap, unlimited }) {
-  // Fix: For Pro users, fill the bar to 100% instead of locking it at an 8% sliver
-  const pct = unlimited ? 100 : cap > 0 ? Math.min(100, (used / cap) * 100) : 0;
-  
+  const isInf = unlimited || !Number.isFinite(cap);
+  const pct = isInf ? 100 : cap > 0 ? Math.min(100, (used / cap) * 100) : 0;
+
   let barClass = styles.usageBarFillGreen;
-  
-  // Optional: You can make the bar gold/blue for Pro users here if you want
-  if (!unlimited && pct >= 100) barClass = styles.usageBarFillRed;
-  else if (!unlimited && pct >= 70) barClass = styles.usageBarFillAmber;
+  if (!isInf && pct >= 100) barClass = styles.usageBarFillRed;
+  else if (!isInf && pct >= 70) barClass = styles.usageBarFillAmber;
 
   return (
     <div className={styles.usageRow}>
       <div className={styles.usageLabelRow}>
         <span>{label}</span>
-        {/* Fix: Use the actual unicode infinity symbol (∞) instead of the number 8 */}
         <span className={styles.usageCount}>
-          {unlimited ? `${used} / ∞` : `${used} / ${cap}`}
+          {isInf ? `${used} / ∞` : `${used} / ${cap}`}
         </span>
       </div>
       <div className={styles.usageBarTrack}>
@@ -27,25 +23,47 @@ function Bar({ label, used, cap, unlimited }) {
   );
 }
 
-export default function UsageMeter({ 
+export default function UsageMeter({
   filesCount = 0,
+  fileCap = 2,
   pagesUsed = 0,
-  pageCap = 50,
+  pageCap = 20,
   questionsUsed = 0,
-  questionCap = 30, 
+  questionCap = 15,
+  tier = "anonymous",
   isPro = false,
- }) {
+  isAdmin = false,
+}) {
+  const badgeLabel = isAdmin
+    ? "ADMIN"
+    : tier === "pro"
+    ? "PRO"
+    : tier === "starter"
+    ? "STARTER"
+    : null;
+
+  const headerLabel =
+    isAdmin || tier === "pro" || tier === "starter"
+      ? "Workspace usage"
+      : tier === "sandbox"
+      ? "Free sandbox usage"
+      : "Trial usage";
+
   return (
     <div className={styles.usageMeter}>
       <div className={styles.usageMeterHeader}>
-        <span>{isPro ? "Workspace usage" : "Trial usage"}</span>
-        {isPro && <span className={styles.proBadge}>PRO</span>}
+        <span>{headerLabel}</span>
+        {badgeLabel && <span className={styles.proBadge}>{badgeLabel}</span>}
       </div>
-      
-      <Bar label="Files this session" used={filesCount} cap={MAX_FILES} unlimited={isPro} />
-      <Bar label="Pages ingested" used={pagesUsed} cap={pageCap} unlimited={isPro} />
-      {/* Fix: Use the passed questionCap prop instead of the hardcoded MAX_QUESTIONS import */}
-      <Bar label="Questions asked" used={questionsUsed} cap={questionCap} unlimited={isPro} />
+
+      <Bar label="Files this session" used={filesCount} cap={fileCap} unlimited={isAdmin} />
+      <Bar label="Pages ingested" used={pagesUsed} cap={pageCap} unlimited={isAdmin} />
+      <Bar
+        label="Questions asked"
+        used={questionsUsed}
+        cap={questionCap}
+        unlimited={isAdmin || isPro}
+      />
     </div>
   );
 }

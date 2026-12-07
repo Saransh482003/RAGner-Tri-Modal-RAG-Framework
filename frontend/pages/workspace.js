@@ -10,14 +10,17 @@ import EnterpriseModal from "@/components/modals/EnterpriseModal";
 import ExportModal from "@/components/modals/ExportModal";
 import { useUsageTracker } from "@/lib/useUsageTracker";
 import { Home as HomeIcon, CreditCard, Sparkles, Compass, LogIn } from "lucide-react";
-import { Show, SignInButton, UserButton, useUser } from "@clerk/nextjs";
+import { Show, SignInButton, UserButton, useUser, useAuth } from "@clerk/nextjs";
 import { MASTER_COLLECTION, COMPANY_DIRECTORY } from "@/config/companies";
 import { API_BASE } from "@/config/api";
 import styles from "@/styles/Home.module.css";
 
+
 export default function WorkspacePage() {
   const router = useRouter();
   const { user, isSignedIn } = useUser();
+  const { getToken } = useAuth();
+
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [strategy, setStrategy] = useState("auto");
@@ -25,6 +28,12 @@ export default function WorkspacePage() {
 
   const [collectionName] = useState(MASTER_COLLECTION);
   const [projectName, setProjectName] = useState("");
+
+  const authHeaders = async (extra = {}) => {
+    if (!isSignedIn) return extra;
+    const token = await getToken().catch(() => null);
+    return token ? { ...extra, Authorization: `Bearer ${token}` } : extra;
+  };
 
   // Check if matching company exists in COMPANY_DIRECTORY for sample questions & prefilled docs
   const matchingCompany = Object.values(COMPANY_DIRECTORY).find(
@@ -38,7 +47,10 @@ export default function WorkspacePage() {
 
     const fetchWorkspaces = async () => {
       try {
-        const res = await fetch(`${API_BASE}/user/workspaces?user_id=${user.id}`);
+        const headers = await authHeaders();
+        const res = await fetch(`${API_BASE}/user/workspaces?user_id=${encodeURIComponent(user.id)}`, {
+          headers,
+        });
         if (res.ok) {
           const data = await res.json();
           const userProjects = data.workspaces || [];
@@ -123,8 +135,10 @@ export default function WorkspacePage() {
     }
 
     try {
+      const headers = await authHeaders();
       const response = await fetch(`${API_BASE}/upload`, {
         method: "POST",
+        headers,
         body: formData,
       });
 
@@ -133,6 +147,8 @@ export default function WorkspacePage() {
         setUploadedDocs((prev) => Array.from(new Set([...prev, ...data.documents])));
         setStatusMessage(data.message || "Upload complete!");
         usage.addPages(pageCount);
+
+        setWorkspaces((prev) => (prev.includes(projectName) ? prev : [...prev, projectName]));
 
         let successMsg = `Successfully processed ${files.length} document(s) into global collection '${collectionName}', tagged for project '${projectName}'.`;
         if (data.stages_queued?.raptor || data.stages_queued?.graph) {
@@ -153,9 +169,10 @@ export default function WorkspacePage() {
 
   const handleDeleteProject = async (slugToDelete) => {
     try {
+      const headers = await authHeaders();
       const res = await fetch(
-        `${API_BASE}/delete-project/${slugToDelete}?user_id=${user?.id || ""}`,
-        { method: "DELETE" }
+        `${API_BASE}/delete-project/${encodeURIComponent(slugToDelete)}?user_id=${encodeURIComponent(user?.id || "")}`,
+        { method: "DELETE", headers }
       );
 
       if (res.ok) {
@@ -184,15 +201,16 @@ export default function WorkspacePage() {
     setStatusMessage(`Triggering background ${stage.toUpperCase()} build...`);
 
     try {
+      const headers = await authHeaders({ "Content-Type": "application/json" });
       const response = await fetch(`${API_BASE}/pipeline/rebuild`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
-          collection_name: collectionName,
           project_name: projectName,
           document_name: selectedDoc === "all" ? null : selectedDoc,
           build_raptor: stage === "raptor" || stage === "all",
           build_graph: stage === "graph" || stage === "all",
+          user_id: user?.id || null,
         }),
       });
 
@@ -224,9 +242,10 @@ export default function WorkspacePage() {
     usage.incrementQuestions();
 
     try {
+      const headers = await authHeaders({ "Content-Type": "application/json" });
       const response = await fetch(`${API_BASE}/query`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           query: queryText,
           strategy: strategy,

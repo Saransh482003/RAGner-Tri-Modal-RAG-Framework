@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { useUser } from "@clerk/nextjs";
+import { useUser, useAuth } from "@clerk/nextjs";
 import Head from "next/head";
 import Link from "next/link";
 import Image from "next/image";
@@ -21,10 +21,11 @@ import { MASTER_COLLECTION, COMPANY_DIRECTORY } from "@/config/companies";
 import { API_BASE } from "@/config/api";
 import styles from "@/styles/Home.module.css";
 
-const EXPLORE_QUESTION_LIMIT = 10;
+const EXPLORE_QUESTION_LIMIT = 15;
 
 export default function ExploreBotPage() {
   const { user } = useUser();
+  const { getToken } = useAuth();
   const router = useRouter();
   const { bot: botQueryKey } = router.query;
 
@@ -40,26 +41,16 @@ export default function ExploreBotPage() {
 
   const messagesEndRef = useRef(null);
 
-  useEffect(() => {
+ useEffect(() => {
+    setMessages([]);
+    setInput("");
     const saved = localStorage.getItem(`ragner_explore_${botKey}`);
-    if (saved) {
-      setQuestionsAsked(parseInt(saved, 10));
-    } else {
-      setQuestionsAsked(0);
-    }
+    setQuestionsAsked(saved ? parseInt(saved, 10) || 0 : 0);
   }, [botKey]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
-
-  // Reset conversation and count when changing bots
-  useEffect(() => {
-    setMessages([]);
-    setInput("");
-    setQuestionsAsked(0);
-    localStorage.removeItem(`ragner_explore_${botKey}`);
-  }, [botKey]);
 
   const locked = questionsAsked >= EXPLORE_QUESTION_LIMIT;
 
@@ -80,9 +71,13 @@ export default function ExploreBotPage() {
     });
 
     try {
+      const token = user ? await getToken().catch(() => null) : null;
+      const headers = { "Content-Type": "application/json" };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
       const response = await fetch(`${API_BASE}/query`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           query: queryText,
           strategy: strategy,
@@ -219,7 +214,7 @@ export default function ExploreBotPage() {
                   />
                 </div>
                 <p style={{ fontSize: "0.74rem", color: "var(--text-muted)", marginTop: 8 }}>
-                  Curated bots include 10 free interactive queries per session without requiring document uploads.
+                  Curated bots include {EXPLORE_QUESTION_LIMIT} free interactive queries per session without requiring document uploads.
                 </p>
               </div>
 
