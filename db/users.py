@@ -13,10 +13,34 @@ ADMIN_EMAILS = {
 
 # Tier limits definitions
 TIER_LIMITS = {
-    "sandbox": {"max_pages": 50, "max_queries": 30, "max_workspaces": 1},
-    "starter": {"max_pages": 500, "max_queries": 500, "max_workspaces": 1},
-    "pro": {"max_pages": 2000, "max_queries": 100000, "max_workspaces": 5},
-    "admin_unrestricted": {"max_pages": 999999999, "max_queries": 999999999, "max_workspaces": 999999},
+    "sandbox": {
+        "max_pages": 60,
+        "max_pages_per_file": 30,
+        "max_files_per_upload": 5,
+        "max_queries": 50,
+        "max_workspaces": 1,
+    },
+    "starter": {
+        "max_pages": 1000,
+        "max_pages_per_file": 150,
+        "max_files_per_upload": 10,
+        "max_queries": 1000,
+        "max_workspaces": 3,
+    },
+    "pro": {
+        "max_pages": 2000,
+        "max_pages_per_file": 300,
+        "max_files_per_upload": 20,
+        "max_queries": 100000,
+        "max_workspaces": 5,
+    },
+    "admin_unrestricted": {
+        "max_pages": 999999999,
+        "max_pages_per_file": 999999,
+        "max_files_per_upload": 999,
+        "max_queries": 999999999,
+        "max_workspaces": 999999,
+    },
 }
 
 def init_users_table():
@@ -226,7 +250,7 @@ def upgrade_user_tier(user_id: str, tier: str, unlock_export: bool = False) -> b
         if unlock_export:
             c.execute("UPDATE users SET export_unlocked = TRUE WHERE id = ?", (user_id,))
         else:
-            workspaces = 5 if tier == "pro" else 1
+            workspaces = 5 if tier == "pro" else (3 if tier == "starter" else 1)
             c.execute("""
                 UPDATE users SET tier = ?, workspaces_allowed = ?, updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
@@ -273,3 +297,17 @@ def remove_user_workspace(user_id: str, project_name: str):
         cursor.execute("UPDATE users SET workspaces = ? WHERE id = ?", (json.dumps(workspaces), user_id))
         conn.commit()
         conn.close()
+
+
+def get_user_tier_info(user_id: Optional[str]) -> Dict[str, Any]:
+    """Returns {'tier': str, 'is_admin': bool, 'limits': dict} for a user_id."""
+    if not user_id:
+        return {"tier": "anonymous", "is_admin": False, "limits": TIER_LIMITS["sandbox"]}
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.row_factory = sqlite3.Row
+        row = conn.execute("SELECT role, tier FROM users WHERE id = ?", (user_id,)).fetchone()
+    if not row:
+        return {"tier": "sandbox", "is_admin": False, "limits": TIER_LIMITS["sandbox"]}
+    is_admin = row["role"] == "admin"
+    tier = "admin_unrestricted" if is_admin else (row["tier"] or "sandbox")
+    return {"tier": tier, "is_admin": is_admin, "limits": TIER_LIMITS.get(tier, TIER_LIMITS["sandbox"])}
