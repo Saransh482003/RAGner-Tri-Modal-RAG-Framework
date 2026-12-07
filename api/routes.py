@@ -147,7 +147,7 @@ async def upload_document(
     embedder = request.app.state.embedder
     init_collection(q_client, MASTER_COLLECTION_NAME, vector_size=1536)
 
-    # Local validation (size, PDF integrity, encryption, per-file & total page caps) BEFORE Unstructured API
+    # Local validation (size, encryption, per-file & total page caps) BEFORE Unstructured API
     client_ip = get_client_ip(request)
     saved_temp_files, total_pages = validate_and_save_uploads(
         files, project_name, client_ip, user_id=verified_uid
@@ -203,7 +203,7 @@ async def upload_document(
         )
 
     return {
-        "message": f"Processed {len(files)} document(s) ({total_pages} pages). Base chunks stored under project '{project_name}'.",
+        "message": f"Processed {len(files)} document(s) ({total_pages} pages). Base chunks stored under master collection with project tag '{project_name}'.",
         "stages_queued": {"raptor": build_raptor, "graph": build_graph},
         "total_pages": total_pages,
         "total_base_chunks": total_base_chunks,
@@ -374,10 +374,7 @@ async def query_documents(request: Request, body: QueryRequest):
         client_ip = get_client_ip(request)
         allowed, message = check_sandbox_limits(client_ip, new_queries=1)
         if not allowed:
-            raise HTTPException(
-                status_code=403,
-                detail=f"Sandbox Limit: {message}",
-            )
+            raise HTTPException(status_code=403, detail=f"Sandbox Limit: {message}")
 
     embedder, reranker = request.app.state.embedder, request.app.state.reranker
     active_strategy = route_query(llm_client, body.query) if body.strategy == "auto" else body.strategy
@@ -475,10 +472,8 @@ async def delete_project(
     verified_uid = resolve_user_id(request, user_id)
     if not verified_uid:
         raise HTTPException(status_code=401, detail="Sign in required to delete a project.")
-
     if project_name in PROTECTED_PROJECTS and not is_admin_id(verified_uid):
         raise HTTPException(status_code=403, detail="Cannot delete a protected public demo bot.")
-
     if not is_admin_id(verified_uid) and project_name not in get_user_workspaces(verified_uid):
         raise HTTPException(status_code=403, detail="You do not own this project.")
 
