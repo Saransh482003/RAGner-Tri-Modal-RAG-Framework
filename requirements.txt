@@ -14,7 +14,6 @@ numpy
 openai
 neo4j
 rapidfuzz
-jwt
 pypdf
 requests
 tqdm
