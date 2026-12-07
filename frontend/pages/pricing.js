@@ -1,20 +1,21 @@
-import { useUser, SignInButton } from "@clerk/nextjs";
-import Head from "next/head";
-import Link from "next/link";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import { Check, Sparkles, Building2, ArrowRight, ShieldCheck, HelpCircle, Users, Zap, Terminal, LogIn } from "lucide-react";
 import {
   CALENDLY_URL,
   CONTACT_EMAIL,
+  ANON_MAX_FILES,
+  ANON_MAX_TOTAL_PAGES,
+  ANON_MAX_QUESTIONS,
   MAX_FILES,
   MAX_TOTAL_PAGES,
+  MAX_PAGES_PER_FILE,
   MAX_QUESTIONS,
   STARTER_PRICE_USD,
   STARTER_MAX_TOTAL_PAGES,
+  STARTER_MAX_PAGES_PER_FILE,
   STARTER_MAX_QUESTIONS,
+  STARTER_MAX_WORKSPACES,
   PRO_PRICE_USD,
   PRO_MAX_TOTAL_PAGES,
+  PRO_MAX_PAGES_PER_FILE,
   PRO_MAX_WORKSPACES,
   EXPORT_PRICE_USD,
   LEMON_STARTER_URL,
@@ -67,7 +68,7 @@ export default function PricingPage() {
           <div className={styles.card}>
             <h3 className={styles.planName}>Sandbox</h3>
             <p className={styles.planDesc}>
-              Instant zero-setup trial with an anonymous auto-generated workspace UUID.
+              Try instantly without an account, or sign in free to triple your quota and save your workspace.
             </p>
             <div className={styles.priceRow}>
               <span className={styles.priceNumber}>$0</span>
@@ -77,19 +78,19 @@ export default function PricingPage() {
             <ul className={styles.featureList}>
               <li className={styles.featureItem}>
                 <Check size={18} className={styles.featureIcon} />
-                <span>Max <strong>{MAX_FILES} PDF files</strong></span>
+                <span><strong>{MAX_TOTAL_PAGES} pages</strong> signed in ({ANON_MAX_TOTAL_PAGES} anonymous)</span>
               </li>
               <li className={styles.featureItem}>
                 <Check size={18} className={styles.featureIcon} />
-                <span><strong>{MAX_TOTAL_PAGES} pages total</strong> (pre-validated)</span>
+                <span>Up to <strong>{MAX_FILES} PDFs</strong> (max {MAX_PAGES_PER_FILE} pages/file)</span>
               </li>
               <li className={styles.featureItem}>
                 <Check size={18} className={styles.featureIcon} />
-                <span><strong>{MAX_QUESTIONS} queries</strong> with Cross-Encoder</span>
+                <span><strong>{MAX_QUESTIONS} queries</strong> ({ANON_MAX_QUESTIONS} anonymous) with Cohere Rerank</span>
               </li>
               <li className={styles.featureItem}>
                 <Check size={18} className={styles.featureIcon} />
-                <span>Anonymous workspace session</span>
+                <span>Fast PDF text parsing</span>
               </li>
               <li className={styles.featureItem}>
                 <Check size={18} className={styles.featureIcon} />
@@ -120,27 +121,27 @@ export default function PricingPage() {
             <ul className={styles.featureList}>
               <li className={styles.featureItem}>
                 <Check size={18} className={styles.featureIcon} />
-                <span><strong>{STARTER_MAX_TOTAL_PAGES} pages</strong> total ingestion volume</span>
+                <span><strong>{STARTER_MAX_TOTAL_PAGES.toLocaleString()} pages</strong> total (up to {STARTER_MAX_PAGES_PER_FILE} pages/file)</span>
               </li>
               <li className={styles.featureItem}>
                 <Check size={18} className={styles.featureIcon} />
-                <span><strong>1 Dedicated Workspace</strong> with custom project name</span>
+                <span>Up to <strong>{STARTER_MAX_WORKSPACES} Workspaces</strong> with custom project tags</span>
               </li>
               <li className={styles.featureItem}>
                 <Check size={18} className={styles.featureIcon} />
-                <span><strong>{STARTER_MAX_QUESTIONS} queries</strong> / month</span>
+                <span><strong>{STARTER_MAX_QUESTIONS.toLocaleString()} queries</strong> / month</span>
               </li>
               <li className={styles.featureItem}>
                 <Check size={18} className={styles.featureIcon} />
-                <span>Full Cross-Encoder Cohere re-ranking</span>
+                <span><strong>High-res (hi_res)</strong> PDF table &amp; layout parsing</span>
               </li>
               <li className={styles.featureItem}>
                 <Check size={18} className={styles.featureIcon} />
-                <span>Multi-stage pipeline recovery</span>
+                <span>Full Cohere Rerank 5 Fast re-ranking</span>
               </li>
               <li className={styles.featureItem}>
                 <Check size={18} className={styles.featureIcon} />
-                <span>Developer community support</span>
+                <span>Multi-stage RAPTOR &amp; Graph recovery</span>
               </li>
             </ul>
 
@@ -193,11 +194,11 @@ export default function PricingPage() {
               </li>
               <li className={styles.featureItem}>
                 <Check size={18} className={styles.featureIcon} />
-                <span>Priority async background RAPTOR + Graph worker</span>
+                <span><strong>High-res (hi_res)</strong> PDF parsing (up to {PRO_MAX_PAGES_PER_FILE} pages/file)</span>
               </li>
               <li className={styles.featureItem}>
                 <Check size={18} className={styles.featureIcon} />
-                <span>Priority architecture assistance</span>
+                <span>Direct email support</span>
               </li>
             </ul>
 
@@ -276,7 +277,7 @@ export default function PricingPage() {
             <div className={styles.faqCard}>
               <h3 className={styles.faqQuestion}>How does the Sandbox ($0) tier work?</h3>
               <p className={styles.faqAnswer}>
-                When you land on the site, a random UUID (e.g. <code>user_8f72a</code>) is automatically generated and stored in your browser session as your project tag. You get 3 files, 50 pages total, and 30 questions with full RAPTOR and Knowledge Graph extraction without creating an account.
+                You can test RAGner immediately without signing up ({ANON_MAX_FILES} files, {ANON_MAX_TOTAL_PAGES} pages, {ANON_MAX_QUESTIONS} queries) using an auto-generated workspace tag. Signing in with a free account unlocks {MAX_FILES} files, {MAX_TOTAL_PAGES} pages (up to {MAX_PAGES_PER_FILE}/file), and {MAX_QUESTIONS} queries with persistent workspaces.
               </p>
             </div>
             <div className={styles.faqCard}>
@@ -288,7 +289,7 @@ export default function PricingPage() {
             <div className={styles.faqCard}>
               <h3 className={styles.faqQuestion}>How is the Enterprise tier deployed?</h3>
               <p className={styles.faqAnswer}>
-                For Enterprise clients, we deploy the RAGner Docker container stack directly into your AWS or GCP VPC using your own infrastructure and API credentials. Your data never touches shared servers, satisfying HIPAA, SOC2, and proprietary security standards.
+                For Enterprise teams, we deploy the RAGner Docker stack directly into your AWS or GCP VPC using your own infrastructure and API keys. Your documents and embeddings stay inside your own cloud environment and never touch shared servers.
               </p>
             </div>
             <div className={styles.faqCard}>

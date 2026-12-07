@@ -68,7 +68,15 @@ export default function ChatPanel({
                 <span />
                 <span />
               </span>
-              <span>Navigating vector space & knowledge graph...</span>
+              <span>
+                {strategy === "vanilla"
+                  ? "Searching vector index & reranking..."
+                  : strategy === "raptor"
+                  ? "Traversing RAPTOR summary tree..."
+                  : strategy === "graph"
+                  ? "Querying Neo4j knowledge graph..."
+                  : "Routing query & retrieving context..."}
+              </span>
             </div>
           </div>
         )}

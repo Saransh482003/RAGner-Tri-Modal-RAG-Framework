@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { GitBranch, Heart, Code2 } from "lucide-react";
 import styles from "@/styles/Footer.module.css";
+import { CONTACT_EMAIL, CALENDLY_URL } from "@/lib/limits";
 
 export default function Footer() {
   return (
@@ -24,12 +25,12 @@ export default function Footer() {
               </span>
             </div>
             <p className={styles.blurb}>
-              Next-generation Agentic Retrieval Engine combining High-Density RAPTOR Trees,
-              Neo4j Knowledge Graphs, and Cross-Encoder Re-ranking for zero-hallucination precision.
+              Tri-Modal Retrieval Engine combining Qdrant Vector Search, RAPTOR Recursive Trees,
+              Neo4j Knowledge Graphs, and Cohere Cross-Encoder Re-ranking for citation-grounded answers.
             </p>
             <div className={styles.statusPill}>
               <span className={styles.statusDot} />
-              Engine Online &bull; v2.0 Production Ready
+              Tri-Modal Retrieval &bull; Vector &middot; RAPTOR &middot; Graph
             </div>
           </div>
 
@@ -49,7 +50,7 @@ export default function Footer() {
               <li><span className={styles.techTag}>Qdrant Vector DB</span></li>
               <li><span className={styles.techTag}>Neo4j Graph Engine</span></li>
               <li><span className={styles.techTag}>RAPTOR Recursive Tree</span></li>
-              <li><span className={styles.techTag}>Cohere-Reranker-Large</span></li>
+              <li><span className={styles.techTag}>Cohere Rerank 4 Fast</span></li>
             </ul>
           </div>
 
@@ -58,7 +59,7 @@ export default function Footer() {
             <ul className={styles.linkList}>
               <li>
                 <a
-                  href="https://github.com/Saransh482003/RAGner"
+                  href="https://github.com/Saransh482003/RAGner-Tri-Modal-RAG-Framework"
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.githubLink}
@@ -67,8 +68,8 @@ export default function Footer() {
                   GitHub Repository
                 </a>
               </li>
-              <li><a href="mailto:hello@saranshsaini.dev">Contact Support</a></li>
-              <li><a href="https://calendly.com/saransh-saini-ai/30min" target="_blank" rel="noopener noreferrer">Enterprise Inquiries</a></li>
+              <li><a href={`mailto:${CONTACT_EMAIL}`}>Contact Support</a></li>
+              <li><a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer">Enterprise Inquiries</a></li>
             </ul>
           </div>
         </div>

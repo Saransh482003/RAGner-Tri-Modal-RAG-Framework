@@ -27,10 +27,10 @@ export default function LandingPage() {
   return (
     <>
       <Head>
-        <title>RAGner — Enterprise Agentic Retrieval Engine</title>
+        <title>RAGner — Tri-Modal Retrieval Engine</title>
         <meta
           name="description"
-          content="Multi-modal Retrieval Augmented Generation combining RAPTOR recursive trees, Neo4j knowledge graphs, and Cross-Encoder re-ranking for ultra-precise answers."
+          content="Tri-modal Retrieval Augmented Generation combining Qdrant vector search, RAPTOR hierarchical trees, Neo4j knowledge graphs, and Cohere cross-encoder re-ranking."
         />
       </Head>
 
@@ -41,18 +41,18 @@ export default function LandingPage() {
         <section className={styles.heroSection}>
           <div className={styles.badge}>
             <Sparkles size={14} className={styles.badgeIcon} />
-            Next-Gen RAG Architecture 2.0
+            Tri-Modal RAG Architecture
           </div>
 
           <h1 className={styles.heroTitle}>
-            Zero-Hallucination Retrieval for{" "}
-            <span className={styles.heroGradient}>Complex Knowledge</span>
+            Citation-Grounded Retrieval for{" "}
+            <span className={styles.heroGradient}>Complex Documents</span>
           </h1>
 
           <p className={styles.heroSubtitle}>
-            RAGner is an agentic, multi-layer retrieval engine. It unifies Qdrant vector search,
-            recursive RAPTOR hierarchical clustering, and Neo4j knowledge graphs to answer nuanced
-            domain queries with surgical precision.
+            RAGner routes each query to the right retrieval engine—Qdrant dense vectors for
+            lookups, recursive RAPTOR trees for corpus-wide synthesis, and Neo4j knowledge graphs
+            for multi-hop entity relationships.
           </p>
 
           <div className={styles.ctaGroup}>
@@ -94,10 +94,10 @@ export default function LandingPage() {
                 <span className={`${styles.windowDot} ${styles.windowDotYellow}`} />
                 <span className={`${styles.windowDot} ${styles.windowDotGreen}`} />
               </div>
-              <div className={styles.windowTitle}>ragner-core // live-agentic-orchestrator</div>
+              <div className={styles.windowTitle}>ragner-core // retrieval-trace-example</div>
               <div className={styles.windowStatus}>
                 <span className={styles.windowStatusDot} />
-                Live Pipeline
+                Example Trace
               </div>
             </div>
 
@@ -115,48 +115,48 @@ export default function LandingPage() {
                   </div>
                   <div className={styles.routingFlow}>
                     <span>Auto-Router Decision:</span>
-                    <span className={styles.routingStep}>RAPTOR Root + Neo4j Graph + Cross-Encoder</span>
+                    <span className={styles.routingStep}>Neo4j Graph (Vector-Seeded) + Cohere Rerank</span>
                   </div>
                 </div>
 
                 <div className={styles.sourcesList}>
                   <div className={styles.sourceMiniCard}>
                     <div>
-                      <span className={`${styles.sourceMiniType} ${styles.typeRaptor}`}>RAPTOR TREE</span>
-                      <span style={{ marginLeft: 8, color: "var(--text-secondary)" }}>10-K Executive Summary (L3 Cluster)</span>
-                    </div>
-                    <span className={styles.sourceMiniScore}>0.9842</span>
-                  </div>
-                  <div className={styles.sourceMiniCard}>
-                    <div>
-                      <span className={`${styles.sourceMiniType} ${styles.typeGraph}`}>KNOWLEDGE GRAPH</span>
+                      <span className={`${styles.sourceMiniType} ${styles.typeGraph}`}>GRAPH PATH</span>
                       <span style={{ marginLeft: 8, color: "var(--text-secondary)" }}>NVIDIA -[:ARCHITECTED]-&gt; Hopper H100</span>
                     </div>
-                    <span className={styles.sourceMiniScore}>0.9419</span>
+                    <span className={styles.sourceMiniScore}>2-hop</span>
                   </div>
                   <div className={styles.sourceMiniCard}>
                     <div>
-                      <span className={`${styles.sourceMiniType} ${styles.typeVector}`}>VECTOR CHUNK</span>
+                      <span className={`${styles.sourceMiniType} ${styles.typeVector}`}>VECTOR SEED</span>
+                      <span style={{ marginLeft: 8, color: "var(--text-secondary)" }}>NVIDIA_10K.pdf &bull; Page 36</span>
+                    </div>
+                    <span className={styles.sourceMiniScore}>Top-1</span>
+                  </div>
+                  <div className={styles.sourceMiniCard}>
+                    <div>
+                      <span className={`${styles.sourceMiniType} ${styles.typeRaptor}`}>EVIDENCE CHUNK</span>
                       <span style={{ marginLeft: 8, color: "var(--text-secondary)" }}>Section 4.2: Data Center Financials</span>
                     </div>
-                    <span className={styles.sourceMiniScore}>0.9120</span>
+                    <span className={styles.sourceMiniScore}>Cited</span>
                   </div>
                 </div>
               </div>
 
               <div className={styles.previewResult}>
                 <div className={styles.resultTitle}>
-                  <Sparkles size={16} /> Synthesized Verified Grounding
+                  <Sparkles size={16} /> Grounded Answer with Inline Citations
                 </div>
                 <p className={styles.resultText}>
-                  According to NVIDIA&rsquo;s FY2024 annual report, the Data Center segment recorded a record <strong>$47.5 billion</strong> in revenue (up 217% year-over-year).
+                  According to NVIDIA&rsquo;s FY2024 annual report, the Data Center segment recorded <strong>$47.5 billion</strong> in revenue (up 217% year-over-year).
                 </p>
                 <p className={styles.resultText}>
-                  Architecturally, Hopper introduced fourth-generation Tensor Cores and the Transformer Engine, which dynamically shifts between 8-bit and 16-bit precision to quadruple training throughput across multi-node InfiniBand fabrics.
+                  Architecturally, Hopper introduced fourth-generation Tensor Cores and the Transformer Engine, dynamically switching between FP8 and FP16 precision across multi-node InfiniBand clusters.
                 </p>
                 <div style={{ marginTop: "auto", paddingTop: 16, borderTop: "1px solid var(--border)", display: "flex", justifyContent: "space-between", fontSize: "0.78rem", color: "var(--text-faint)" }}>
-                  <span>Grounding Confidence: 99.4%</span>
-                  <span>Latency: 380ms</span>
+                  <span>Routed Mode: Graph RAG</span>
+                  <span>Reranker: Cohere Rerank 5 Fast</span>
                 </div>
               </div>
             </div>
@@ -180,7 +180,7 @@ export default function LandingPage() {
               </div>
               <h3 className={styles.featureTitle}>RAPTOR Recursive Tree</h3>
               <p className={styles.featureDesc}>
-                Hierarchical clustering with Gaussian Mixture / K-Means models. Recursively summarizes documents from granular leaves to thematic root summaries, solving whole-corpus understanding.
+                Hierarchical K-Means clustering recursively summarizes documents from granular chunks up to thematic root nodes for corpus-wide synthesis.
               </p>
             </div>
 
@@ -200,7 +200,7 @@ export default function LandingPage() {
               </div>
               <h3 className={styles.featureTitle}>Cross-Encoder Re-Ranking</h3>
               <p className={styles.featureDesc}>
-                Deep semantic re-ranking via Cohere-Reranker-Large scores candidate passages against the query simultaneously, weeding out irrelevant hits before feeding context to the LLM.
+                Cohere Rerank 4 Fast scores candidate passages directly against your query, filtering out noisy vector hits before context reaches the generator LLM.
               </p>
             </div>
 
@@ -210,7 +210,7 @@ export default function LandingPage() {
               </div>
               <h3 className={styles.featureTitle}>Autonomous Query Router</h3>
               <p className={styles.featureDesc}>
-                Dynamically classifies user intent to select Vanilla Vector, RAPTOR Tree, Knowledge Graph, or a synthesized hybrid path to minimize latency and token spend.
+                Classifies user intent to route between Vanilla Vector, RAPTOR Tree, or Knowledge Graph—with automatic fallback to vector search if graph context is sparse.
               </p>
             </div>
 
@@ -243,7 +243,7 @@ export default function LandingPage() {
               <div className={styles.sectionPretitle}>How It Works</div>
               <h2 className={styles.sectionTitle}>The 4-Stage Ingestion &amp; Query Pipeline</h2>
               <p className={styles.sectionSubtitle}>
-                From unstructured PDFs to verifiable, grounded answers in milliseconds.
+                From raw PDFs to citation-backed answers across three retrieval indexes.
               </p>
             </div>
 
@@ -252,7 +252,7 @@ export default function LandingPage() {
                 <span className={styles.stepNumber}>01</span>
                 <h3 className={styles.stepTitle}>Multi-Modal Chunking</h3>
                 <p className={styles.stepDesc}>
-                  PDFs are parsed into semantic text chunks and structured tables. Pages and offsets are tracked for auditability.
+                  PDFs are parsed into text chunks and structured tables. Source filenames and page numbers are preserved for every citation.
                 </p>
               </div>
 
@@ -276,7 +276,7 @@ export default function LandingPage() {
                 <span className={styles.stepNumber}>04</span>
                 <h3 className={styles.stepTitle}>Re-Ranked Synthesis</h3>
                 <p className={styles.stepDesc}>
-                  Auto-router executes targeted multi-channel retrieval, Cross-Encoder sorts top passages, and verified answer is generated.
+                  The router selects the best retrieval mode, Cohere Rerank sorts the top passages, and the LLM generates a cited answer.
                 </p>
               </div>
             </div>

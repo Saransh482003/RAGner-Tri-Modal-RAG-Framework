@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useCallback } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Zap, Network, BookOpen } from "lucide-react";
+import { Zap, BookOpen } from "lucide-react";
 import SourceCard from "./SourceCard";
 import CitationPill from "./CitationPill";
 import InteractiveChart from "./InteractiveChart";
@@ -10,7 +10,7 @@ import styles from "@/styles/Home.module.css";
 
 const markdownPlugins = [remarkGfm];
 
-export default function MessageBubble({ message, onOpenGraph }) {
+export default function MessageBubble({ message }) {
   const isUser = message.role === "user";
   const rowClass = isUser ? styles.rowUser : styles.rowAi;
   let bubbleClass = isUser ? styles.bubbleUser : styles.bubbleAi;
@@ -124,11 +124,6 @@ export default function MessageBubble({ message, onOpenGraph }) {
     [citationMap, handleJumpToSource]
   );
 
-  const handleOpenGraph = () => {
-    if (onOpenGraph) {
-      onOpenGraph(message.traversed_graph);
-    }
-  };
 
   return (
     <div className={`${styles.messageRow} ${rowClass}`}>
@@ -179,18 +174,6 @@ export default function MessageBubble({ message, onOpenGraph }) {
           </div>
         )}
 
-        {message.traversed_graph?.nodes?.length > 0 && (
-          <button
-            type="button"
-            className={styles.graphTriggerBtn}
-            onClick={handleOpenGraph}
-          >
-            <Network size={13} />
-            <span>
-              View Traversed Subgraph ({message.traversed_graph.nodes.length} nodes)
-            </span>
-          </button>
-        )}
 
         {message.sources && message.sources.length > 0 && (
           <div className={styles.sourcesSection}>
